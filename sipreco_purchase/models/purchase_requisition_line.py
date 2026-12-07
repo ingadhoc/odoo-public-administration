@@ -7,7 +7,12 @@ from odoo import models, fields, api
 
 class PurchaseRequisitionLine(models.Model):
     _inherit = 'purchase.requisition.line'
+    # the item number, the price comparison and the preaward sheet follow this order
+    _order = 'sequence, id'
 
+    sequence = fields.Integer(
+        default=10,
+    )
     name = fields.Text(
     )
     price_unit = fields.Float(
@@ -24,6 +29,21 @@ class PurchaseRequisitionLine(models.Model):
     def _compute_subtotal(self):
         for rec in self:
             rec.subtotal = rec.price_unit * rec.product_qty
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        # a new item goes last, also when the items were already reordered
+        last = {}
+        for vals in vals_list:
+            requisition_id = vals.get('requisition_id')
+            if 'sequence' in vals or not requisition_id:
+                continue
+            if requisition_id not in last:
+                last[requisition_id] = max(
+                    self.search([('requisition_id', '=', requisition_id)]).mapped('sequence'), default=0)
+            last[requisition_id] += 1
+            vals['sequence'] = last[requisition_id]
+        return super().create(vals_list)
 
     def _prepare_purchase_order_line(
             self, name, product_qty=0.0, price_unit=0.0, taxes_ids=False):
