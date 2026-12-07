@@ -299,6 +299,18 @@ class PurchaseRequisition(models.Model):
             result[req_line.id] = empty.concat(*lines)
         return result
 
+    def action_open_sort_items(self):
+        """Items of the requisition, to drag them into the order of the tender."""
+        self.ensure_one()
+        return {
+            'name': _('Ordenar ítems'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'purchase.requisition.line',
+            'view_mode': 'list',
+            'views': [(self.env.ref('sipreco_purchase.purchase_requisition_line_sort_list_view').id, 'list')],
+            'domain': [('requisition_id', '=', self.id)],
+        }
+
     def get_comparative_rows(self):
         """Rows of the price comparison report.
 

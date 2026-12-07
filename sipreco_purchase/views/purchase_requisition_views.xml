@@ -59,6 +59,7 @@
             <button name="%(purchase_requisition.action_purchase_requisition_to_so)d" position="after">
                 <button name="to_inspected" string="A inspección" type="object" groups="purchase.group_purchase_user" invisible="state != 'draft' or inspected"/>
                 <button name="revert_inspection" string="Revertir inspección" type="object" groups="purchase.group_purchase_user" invisible="state != 'draft' or not inspected"/>
+                <button name="action_open_sort_items" string="Ordenar ítems" type="object" groups="purchase.group_purchase_user" invisible="state == 'cancel' or not line_ids"/>
             </button>
             <button name="action_draft" position="attributes">
                 <attribute name="groups">purchase.group_purchase_user</attribute>
@@ -74,6 +75,9 @@
             </field>
             <xpath expr="//field[@name='line_ids']/list//field[@name='price_unit']" position="after">
                 <field name="subtotal" sum="Total"/>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list//field[@name='product_id']" position="before">
+                <field name="sequence" widget="handle"/>
             </xpath>
             <xpath expr="//field[@name='line_ids']/list//field[@name='product_id']" position="attributes">
                 <attribute name="required">1</attribute>
@@ -213,6 +217,21 @@
             <field name="date_start" position="replace">
                 <field name="expedient_id"/>
             </field>
+        </field>
+    </record>
+
+    <record id="purchase_requisition_line_sort_list_view" model="ir.ui.view">
+        <field name="name">purchase.requisition.line.sort.list</field>
+        <field name="model">purchase.requisition.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Ordenar ítems" create="0" delete="0" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="product_id" readonly="1"/>
+                <field name="name" readonly="1"/>
+                <field name="product_qty" readonly="1"/>
+                <field name="product_uom_id" groups="uom.group_uom" readonly="1"/>
+            </list>
         </field>
     </record>
 </odoo>
