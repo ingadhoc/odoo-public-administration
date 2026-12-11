@@ -167,7 +167,7 @@ class AccountPayment(models.Model):
             if not rec.payment_base_date:
                 raise ValidationError(_("No puede confirmar una orden de pago sin fecha base de pago"))
             # si hay devoluciones entonces si se puede confirmar sin importe
-            if not rec.to_pay_amount and not rec.transaction_id.type_id.with_advance_payment and rec.type_id != 'inbound':
+            if not rec.to_pay_amount and not rec.transaction_id.type_id.with_advance_payment and rec.payment_type != 'inbound':
                 raise ValidationError(_("No puede confirmar una orden de pago sin importe a pagar"))
             if not rec.confirmation_date:
                 rec.confirmation_date = fields.Date.today()
