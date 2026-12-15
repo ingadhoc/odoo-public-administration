@@ -111,6 +111,26 @@ class AccountMoveLine(models.Model):
             term_lines.account_id = advance_account
         super(AccountMoveLine, self - term_lines)._compute_account_id()
 
+    def _is_advance_term_line(self):
+        self.ensure_one()
+        move = self.move_id
+        return (
+            self.display_type == 'payment_term'
+            and move.is_invoice(True)
+            and move.transaction_id.type_id.with_advance_payment
+            and self.account_id == move.transaction_id.type_id.advance_account_id
+        )
+
+    @api.depends('move_id.transaction_id')
+    def _compute_amount_residual(self):
+        super()._compute_amount_residual()
+        # The advance already paid these vouchers, but v18 keeps a residual on cash
+        # accounts: without this they stay unpaid and the transaction cannot be closed.
+        for line in self.filtered(lambda x: x._is_advance_term_line()):
+            line.amount_residual = 0.0
+            line.amount_residual_currency = 0.0
+            line.reconciled = False
+
     @api.constrains('account_id', 'display_type')
     def _check_payable_receivable(self):
         advance_lines = self.filtered("move_id.transaction_id.type_id.with_advance_payment")

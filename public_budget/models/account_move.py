@@ -181,13 +181,6 @@ class AccountMove(models.Model):
                 continue
             # fix: usar inv.transaction_id, no self.transaction_id
             move_lines.write({'partner_id': inv.transaction_id.partner_id.id})
-
-            # re-computamos el amount residual porque por más que tiene "reconcile = False" al ser payment term line
-            # odoo le computa un amount, al recomputar pasa a estar en 0 y por ende la factura pasa a estar pagada
-            move_lines._compute_amount_residual()
-            # Notificamos al ORM que amount_residual cambió para que dispare
-            # el recómputo de payment_state (campo stored) en la factura
-            move_lines.modified(['amount_residual', 'amount_residual_currency'])
         return res
 
     @api.constrains(
