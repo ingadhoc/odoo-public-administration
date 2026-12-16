@@ -154,3 +154,29 @@ class TestPurchaseRequisitionComparative(TransactionCase):
         self.assertEqual(quotes[self.line_38.id].price_unit, 100.0)
         self.assertFalse(quotes[self.line_25.id])
         self.assertFalse(quotes[self.line_bucket.id])
+
+    def test_items_follow_the_tender_order(self):
+        """Reordered items are numbered in the new order, and a new item goes last."""
+        self.line_bucket.sequence = 0
+        self.assertEqual(self.requisition.line_ids, self.line_bucket | self.line_38 | self.line_25)
+        self.assertTrue(self.line_bucket.display_name.startswith('1. '))
+        order = self._create_order([
+            (self.squeegee, '38 cm', 4, 100.0),
+            (self.squeegee, '25 cm', 2, 200.0),
+            (self.bucket, 'Bucket', 1, 50.0),
+        ])
+        self.assertEqual(self._prices(order), [(1, 50.0), (2, 100.0), (3, 200.0)])
+        self.requisition.write({'line_ids': [(0, 0, {'product_id': self.bucket.id, 'product_qty': 3})]})
+        self.assertEqual(self.requisition.line_ids[-1].product_qty, 3)
+
+    def test_added_line_takes_the_item_of_its_product(self):
+        """A line added by hand takes the only item of its product, and none when there are several."""
+        order_form = Form(self.env['purchase.order'])
+        order_form.partner_id = self.vendor
+        order_form.requisition_id = self.requisition
+        with order_form.order_line.new() as line:
+            line.product_id = self.bucket
+            self.assertEqual(line.requisition_line_id, self.line_bucket)
+        with order_form.order_line.new() as line:
+            line.product_id = self.squeegee
+            self.assertFalse(line.requisition_line_id)

@@ -2,7 +2,7 @@
 # For copyright and license notices, see __manifest__.py file in module root
 # directory
 ##############################################################################
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class PurchaseOrderLine(models.Model):
@@ -19,6 +19,18 @@ class PurchaseOrderLine(models.Model):
         help="Requisition line this line quotes. Lines added by hand with the same item are shown as alternatives "
              "in the price comparison.",
     )
+
+    @api.onchange('product_id')
+    def _onchange_product_id_requisition_line(self):
+        """A line added by hand (an alternative) takes the item of its product.
+
+        When the requisition has several items of the product the user picks one.
+        """
+        for line in self.filtered(lambda x: x.order_id.requisition_id):
+            items = line.order_id.requisition_id.line_ids.filtered(lambda x: x.product_id == line.product_id)
+            if line.requisition_line_id in items:
+                continue
+            line.requisition_line_id = items if len(items) == 1 else False
 
     def _compute_price_unit_and_date_planned_and_name(self):
         lines_with_requisition = self.filtered(lambda l: l.order_id.requisition_id)
