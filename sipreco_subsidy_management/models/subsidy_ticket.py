@@ -16,7 +16,7 @@ class PublicBudgetSubsidyTicket(models.Model):
         related='company_id.currency_id',
         readonly=True,
     )
-    amount = fields.Integer(
+    amount = fields.Monetary(
     )
     cbu = fields.Char(
         size=22,
